@@ -15,6 +15,8 @@ const CONFIG = {
   archivoDatos: 'data.json',   // lo publica el botón "Publicar informe" del Excel
   refrescarMin: 10,            // revisa si hay una publicación nueva cada X minutos
   metaOTIF: 0.90,
+  metaDinero: 0.90,            // meta de dinero entregado ÷ programado
+  metaKilos: 0.90,             // meta de kilos entregados ÷ programados
   fuente: 'Archivo en SharePoint (Excel) - Gantt Automatic',
   /* Logos: primero se buscan en el repositorio (subir los archivos con estos nombres);
      si no están, se usan los de la página web de Grupo Y. Se muestran sin modificaciones. */
@@ -118,7 +120,20 @@ section.blk{margin-top:44px}
 .tap:hover .more svg{transform:translateX(3px)}
 
 /* ---------- tarjetas de indicadores con medidor ---------- */
-.score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grp{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.grp-h{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line-2);background:linear-gradient(180deg,#FBFCFE,#fff)}
+.grp-h i{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.grp-h i svg{width:16px;height:16px}
+.grp-h b{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.grp-h span{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.g-fin .grp-h i{background:#FDF6E9;color:var(--gold)} .g-cum .grp-h i{background:var(--brand-soft);color:var(--brand)} .g-pro .grp-h i{background:#E8F6F4;color:var(--teal)}
+.items{display:flex;flex-direction:column;flex:1}
+.items .sc{border-radius:0;border:0;box-shadow:none;border-top:1px solid var(--line-2);flex:1}
+.items .sc:first-child{border-top:0}
+.items .sc.tap:hover{transform:none;box-shadow:none;background:#FAFCFE}
+.sc .pendv{display:inline-block;font-size:13px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:2px 8px;letter-spacing:0;vertical-align:middle}
+.cov{font-size:11px;color:var(--faint)}
 .sc{display:flex;flex-direction:column;gap:14px;padding:22px 22px 18px}
 .sc-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .gauge{position:relative;width:76px;height:76px;flex:none}
@@ -135,6 +150,7 @@ section.blk{margin-top:44px}
 .tagS.bad{color:var(--bad)} .tagS.bad i{background:var(--bad)}
 .tagS.warn{color:var(--warn)} .tagS.warn i{background:var(--warn)}
 .tagS.neu{color:var(--muted)} .tagS.neu i{background:var(--faint)}
+.tagS.pend{color:var(--warn)} .tagS.pend i{background:var(--warn)}
 .dl{font-size:12px;color:var(--muted)}
 .dl b{font-weight:600}
 .dl b.up{color:var(--ok)} .dl b.down{color:var(--bad)}
@@ -271,7 +287,7 @@ body.open .drawer{transform:none;visibility:visible}
 .small{font-size:11.5px;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;z-index:60;display:none;max-width:90vw;box-shadow:var(--shadow-h)}
 
-@media (max-width:1320px){.score{grid-template-columns:repeat(2,minmax(0,1fr))}.sop{grid-template-columns:repeat(3,minmax(0,1fr))}.sop .col:nth-child(4){border-left:0}.sop .col:nth-child(n+4){border-top:1px solid var(--line-2)}.trend{grid-template-columns:minmax(0,1fr)}.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px}.fact{border-bottom:0}}
+@media (max-width:1320px){.groups{grid-template-columns:minmax(0,1fr)}.items{flex-direction:row}.items .sc{border-top:0;border-left:1px solid var(--line-2);flex:1 1 0;min-width:0}.items .sc:first-child{border-left:0}.sop{grid-template-columns:repeat(3,minmax(0,1fr))}.sop .col:nth-child(4){border-left:0}.sop .col:nth-child(n+4){border-top:1px solid var(--line-2)}.trend{grid-template-columns:minmax(0,1fr)}.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px}.fact{border-bottom:0}}
 @media (max-width:1080px){
   .layout{grid-template-columns:minmax(0,1fr)}
   .side{display:none}
@@ -290,7 +306,8 @@ body.open .drawer{transform:none;visibility:visible}
   .mmonths{padding:10px 16px;top:64px}
   .layout{padding:20px 16px 40px}
   .cover h1{font-size:28px}.lead{font-size:15px}
-  .score,.sop{grid-template-columns:minmax(0,1fr)}
+  .sop{grid-template-columns:minmax(0,1fr)}
+  .items{flex-direction:column}.items .sc{border-left:0;border-top:1px solid var(--line-2)}.items .sc:first-child{border-top:0}
   .sop .col{border-left:0;border-top:1px solid var(--line-2)}.sop .col:first-child{border-top:0}
   .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dr-h,.dr-b{padding-left:18px;padding-right:18px}
@@ -345,7 +362,7 @@ body.open .drawer{transform:none;visibility:visible}
     </section>
 
     <section class="blk" aria-label="Indicadores principales" style="margin-top:28px">
-      <div class="score" id="score"></div>
+      <div class="groups" id="score"></div>
     </section>
 
     <section class="blk" id="s-sop">
@@ -374,6 +391,7 @@ body.open .drawer{transform:none;visibility:visible}
         <div class="card">
           <div class="chart-head"><div><h3 id="tTitle"></h3><p class="sub" id="tSub" style="margin-bottom:0"></p></div>
             <div class="seg" id="tSeg">
+              <button type="button" data-t="din" aria-pressed="false">Dinero</button>
               <button type="button" data-t="kg" aria-pressed="true">Kilos</button>
               <button type="button" data-t="pct" aria-pressed="false">OTIF</button>
               <button type="button" data-t="ped" aria-pressed="false">Pedidos</button>
@@ -477,11 +495,23 @@ function modelo(D){
   m.todos=(D.pedidos||[]).map(r=>({urby:r[0]===1||r[0]==='1', linea:norm(r[1]), lineaTxt:txt(r[1]), mes:num(r[2]), cumTxt:txt(r[3]), cum:norm(r[3]), desf:num(r[4]), oee:num(r[5]), kg:num(r[6]), mesKg:num(r[7]),
     ped:txt(r[8]), tipo:txt(r[9]), comp:fechaX(r[10]), real:fechaX(r[11])}));
   m.pedidos=m.todos.filter(p=>p.urby);
+  /* finanzas: [mes, línea, pedidos, con venta, venta programada, venta entregada, con venta y costo, venta con costo, costo estándar] */
+  m.fin=(D.finanzas||[]).map(r=>({mes:num(r[0]), linea:norm(r[1]), lineaTxt:txt(r[1]), n:num(r[2])||0, nV:num(r[3])||0, vProg:num(r[4])||0, vEnt:num(r[5])||0, nM:num(r[6])||0, vM:num(r[7])||0, cM:num(r[8])||0}));
+  m.hayFin=m.fin.length>0;
   m.res=resumen(D.resumen||[]);
   m.year=m.res.year||new Date().getFullYear();
   return m;
 }
 /* Réplica de las fórmulas de la hoja STATUS para un mes y, opcionalmente, una línea */
+/* Dinero y margen (totalizados por el Excel al publicar) */
+function calcFin(mes,linea){
+  const F=M.fin.filter(r=>r.mes===mes&&(!linea||r.linea===norm(linea)));
+  const t=F.reduce((a,r)=>{ a.n+=r.n; a.nV+=r.nV; a.vProg+=r.vProg; a.vEnt+=r.vEnt; a.nM+=r.nM; a.vM+=r.vM; a.cM+=r.cM; return a; },{n:0,nV:0,vProg:0,vEnt:0,nM:0,vM:0,cM:0});
+  t.pDinero=t.vProg?t.vEnt/t.vProg:null;
+  t.margen=t.vM?1-t.cM/t.vM:null;      // margen cotizado ponderado por venta
+  t.margenReal=null;                   // pendiente: el Excel no tiene costo real
+  return t;
+}
 function calc(mes,linea){
   const P=M.pedidos.filter(p=>p.mes===mes&&(!linea||p.linea===norm(linea)));
   const total=P.length, pend=P.filter(p=>p.cum==='pendiente').length, entregados=total-pend, otif=P.filter(p=>p.cum==='si').length;
@@ -501,6 +531,7 @@ function calcMes(mes){
   const g=calc(mes), L=M.lineas.map(l=>({...l, ...calc(mes,l.linea)}));
   const oees=L.map(l=>l.oee).filter(v=>v!=null); g.oee=oees.length?avg(oees):null;
   g.prod=productividad(mes,g.kgProg);
+  g.fin=calcFin(mes); g.pKg=g.kgProg?g.kgEnt/g.kgProg:null;
   return cache[mes]={g,L};
 }
 /* Productividad = kilos programa ÷ personal ÷ días hábiles (fórmula de STATUS!T7) */
@@ -574,7 +605,7 @@ function gauge(v,{meta=null,color}={}){
   const mt=meta==null?'':(()=>{ const a=meta*2*Math.PI; const x1=48+(r-9)*Math.cos(a), y1=48+(r-9)*Math.sin(a), x2=48+(r+9)*Math.cos(a), y2=48+(r+9)*Math.sin(a);
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>`; })();
   return `<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="${r}" fill="none" stroke="#F1F5F9" stroke-width="10"/>
-    <circle cx="48" cy="48" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*f} ${C}"/>${mt}</svg>`;
+    ${v==null?'':`<circle cx="48" cy="48" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*f} ${C}"/>`}${mt}</svg>`;
 }
 const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
 function estPill(x){ if(!x.total) return pill('off','Sin pedidos'); const n=norm(x.estado); return pill(n.startsWith('retraso')?'bad':n.startsWith('adelant')?'info':'ok',esc(x.estado)+(x.desv?` ${x.desv>0?'+':''}${fmt1.format(x.desv)} d`:'')); }
@@ -600,7 +631,8 @@ function pintar(){
   frases.push(`En ${MESES[i].toLowerCase()} se programaron <b>${kg(g.total)} pedidos</b> y se entregaron <b>${kg(g.entregados)}</b> (${pct(g.pCump)} de cumplimiento)${g.pend?`; <b>${kg(g.pend)}</b> siguen pendientes`:''}.`);
   if(g.entregados) frases.push(g.noOtif===0?`<span class="ok">Todos los pedidos entregados llegaron a tiempo</span> (OTIF ${pct(g.pOtif)}).`
     :`El OTIF fue de <span class="${g.pOtif>=CONFIG.metaOTIF?'ok':'bad'}">${pct(g.pOtif)}</span> frente a una meta de ${pct(CONFIG.metaOTIF)}, con <b>${kg(g.noOtif)}</b> pedido${g.noOtif>1?'s':''} fuera de tiempo.`);
-  frases.push(`Se entregaron <b>${kg(g.kgEnt)} kg</b> de ${kg(g.kgProg)} programados${pres?`, el <span class="${g.kgEnt>=pres?'ok':'bad'}">${pct(g.kgEnt/pres)}</span> del presupuesto`:''}.`);
+  if(g.fin.vProg) frases.push(`En dinero se entregaron <b>${mill(g.fin.vEnt)}</b> de ${mill(g.fin.vProg)} programados (<span class="${g.fin.pDinero>=CONFIG.metaDinero?'ok':'bad'}">${pct(g.fin.pDinero)}</span>)${g.fin.margen!=null?`, con un margen cotizado de <b>${pct(g.fin.margen)}</b>`:''}.`);
+  frases.push(`Se entregaron <b>${kg(g.kgEnt)} kg</b> de ${kg(g.kgProg)} programados (<span class="${g.pKg>=CONFIG.metaKilos?'ok':'bad'}">${pct(g.pKg)}</span>).`);
   if(g.prod!=null&&M.bench!=null) frases.push(`La productividad ${esRep?'es':'estimada fue'} de <b>${d1(g.prod)} kg/persona/día</b>, <span class="${g.prod>=M.bench?'ok':'bad'}">${g.prod>=M.bench?'por encima':'por debajo'}</span> del bench 2025 (${d1(M.bench)}).`);
   $('lead').innerHTML=frases.join(' ');
   const av=[]; if(viejo) av.push('El informe no se ha publicado en los últimos 3 días.');
@@ -612,20 +644,31 @@ function pintar(){
   const dlt=(cur,pv,isPct,unit='')=>{ if(cur==null||pv==null||mesSel<=1) return `<span class="dl">${MES3[i]} ${M.year}</span>`; const d=cur-pv;
     if(Math.abs(d)<1e-9) return `<span class="dl">Igual que ${MES3[mesSel-2]}</span>`;
     return `<span class="dl"><b class="${d>0?'up':'down'}">${d>0?'▲':'▼'} ${isPct?fmt1.format(Math.abs(d)*100)+' pts':fmt1.format(Math.abs(d))+unit}</b> vs ${MES3[mesSel-2]}</span>`; };
-  const stTxt={ok:'En meta',warn:'Cerca de la meta',bad:'Bajo la meta',neu:'Sin meta'};
-  const sc=(k,label,val,ratio,meta,st,ctx,dl)=>`<div class="card sc tap" tabindex="0" role="button" data-k="${k}">
+  const stTxt={ok:'En meta',warn:'Cerca de la meta',bad:'Bajo la meta',neu:'Sin meta',pend:'Margen real pendiente'};
+  const sc=(k,label,val,ratio,meta,st,ctx,dl,gtxt)=>`<div class="card sc tap" tabindex="0" role="button" data-k="${k}">
     <div class="sc-top"><div style="min-width:0"><div class="k">${label}</div><div class="v">${val}</div></div>
-    <div class="gauge" title="${ctx}">${gauge(ratio,{meta,color:st==='bad'?css('bad'):st==='warn'?css('warn'):css('brand')})}<div class="gv"><b>${ratio==null?'—':fmt.format(Math.min(ratio,9.99)*100)+'%'}</b><span style="font-size:9.5px">${ctx}</span></div></div></div>
+    <div class="gauge" title="${ctx}">${gauge(ratio,{meta,color:st==='bad'?css('bad'):st==='warn'?css('warn'):css('brand')})}<div class="gv"><b>${gtxt??(ratio==null?'—':fmt.format(Math.min(ratio,9.99)*100)+'%')}</b><span style="font-size:9.5px">${ctx}</span></div></div></div>
     <div class="sc-foot"><span class="tagS ${st}"><i></i>${stTxt[st]}</span>${dl}</div>
     <span class="more">Ver detalle ${ARR}</span></div>`;
+  const ico={fin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9h-4.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H9"/><path d="M12 7v2m0 6v2"/></svg>',
+    cum:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>',
+    pro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>'};
+  const grp=(cls,ic,t,sub,body)=>`<div class="grp ${cls}"><div class="grp-h"><i>${ico[ic]}</i><b>${t}</b><span>${sub}</span></div><div class="items">${body}</div></div>`;
+  const F=g.fin, Fp=prev&&prev.fin;
+  const finSub=M.hayFin?'':'Publica con el script nuevo';
   $('score').innerHTML=
-    sc('otif','OTIF · entregas a tiempo',`${pct(g.pOtif)}<small>${kg(g.otif)} de ${kg(g.entregados)} entregados a tiempo</small>`,g.pOtif,CONFIG.metaOTIF,stMeta(g.pOtif,CONFIG.metaOTIF),'',dlt(g.pOtif,prev&&prev.pOtif,true))
-   +sc('cump','Cumplimiento global',`${pct(g.pCump)}<small>${kg(g.entregados)} de ${kg(g.total)} pedidos entregados</small>`,g.pCump,CONFIG.metaOTIF,stMeta(g.pCump,CONFIG.metaOTIF),'',dlt(g.pCump,prev&&prev.pCump,true))
-   +sc('kilos','Kilos entregados',`${kg(g.kgEnt)}<small>kg de ${kg(g.kgProg)} programados</small>`,pres?g.kgEnt/pres:null,1,stMeta(pres?g.kgEnt/pres:null,1),'ppto.',`<span class="dl">Presupuesto <b>${kg(pres)}</b></span>`)
-   +sc('prod','Productividad',`${d1(g.prod)}<small>kg por persona por día</small>`,M.bench&&g.prod!=null?Math.min(g.prod/M.bench,1):null,null,stMeta(g.prod,M.bench),'bench',`<span class="dl">Bench 2025 <b>${d1(M.bench)}</b>${esRep?'':' · estimada'}</span>`);
-  /* el medidor de productividad muestra el % frente al bench (lleno al 100% si lo supera) */
-  const pg=$('score').querySelector('[data-k=prod] .gv b'); if(pg&&g.prod!=null&&M.bench) pg.textContent=fmt.format(g.prod/M.bench*100)+'%';
-  $('score').querySelectorAll('[data-k]').forEach(el=>{ const go=()=>abrirKpi(el.dataset.k); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
+    grp('g-fin','fin','Financieros',finSub,
+      sc('margen','Margen cotizado / margen real',`${pct(F.margen)} <span style="color:var(--faint);font-weight:300">/</span> <span class="pendv">Pendiente</span><small>Margen cotizado sobre costo estándar · <span class="cov">${kg(F.nM)} de ${kg(F.n)} pedidos con venta y costo</span></small>`,
+        null,null,'pend','real','<span class="dl">Sin costo real en el Excel</span>','—')
+     +sc('dinero','Dinero entregado / dinero programado',`${pct(F.pDinero)}<small>${mill(F.vEnt)} de ${mill(F.vProg)} · <span class="cov">${kg(F.nV)} de ${kg(F.n)} pedidos con valor</span></small>`,
+        F.pDinero,CONFIG.metaDinero,F.pDinero==null?'neu':stMeta(F.pDinero,CONFIG.metaDinero),'',dlt(F.pDinero,Fp&&Fp.pDinero,true)))
+   +grp('g-cum','cum','Cumplimiento','Meta '+pct(CONFIG.metaOTIF),
+      sc('otif','OTIF · entregas a tiempo',`${pct(g.pOtif)}<small>${kg(g.otif)} de ${kg(g.entregados)} entregados a tiempo</small>`,g.pOtif,CONFIG.metaOTIF,stMeta(g.pOtif,CONFIG.metaOTIF),'',dlt(g.pOtif,prev&&prev.pOtif,true))
+     +sc('cump','Cumplimiento global',`${pct(g.pCump)}<small>${kg(g.entregados)} de ${kg(g.total)} pedidos entregados</small>`,g.pCump,CONFIG.metaOTIF,stMeta(g.pCump,CONFIG.metaOTIF),'',dlt(g.pCump,prev&&prev.pCump,true)))
+   +grp('g-pro','pro','Productividad','',
+      sc('kilos','Kilos entregados / programados',`${kg(g.kgEnt)}<small>kg de ${kg(g.kgProg)} programados</small>`,g.pKg,CONFIG.metaKilos,stMeta(g.pKg,CONFIG.metaKilos),'',dlt(g.pKg,prev&&prev.pKg,true))
+     +sc('prod','Productividad',`${d1(g.prod)}<small>kg por persona por día</small>`,M.bench&&g.prod!=null?Math.min(g.prod/M.bench,1):null,null,stMeta(g.prod,M.bench),'bench',`<span class="dl">Bench 2025 <b>${d1(M.bench)}</b>${esRep?'':' · estimada'}</span>`,g.prod!=null&&M.bench?fmt.format(g.prod/M.bench*100)+'%':null));
+  $('score').querySelectorAll('[data-k]').forEach(el=>{ const go=()=>(el.dataset.k==='margen'||el.dataset.k==='dinero')?abrirFin(el.dataset.k):abrirKpi(el.dataset.k); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
 
   /* S&OP */
   const cnc=esRep&&M.cncRep!=null?M.cncRep:R.cnc[i];
@@ -636,9 +679,9 @@ function pintar(){
    +col('Q','Quality',it('Costos de no calidad',cnc!=null?mill(cnc):'Sin registrar',cnc!=null?money(cnc):'','',cnc==null))
    +col('P','People',it('Personal real',R.hcReal[i]!=null?esc(typeof R.hcReal[i]==='number'?kg(R.hcReal[i]):R.hcReal[i]):'—',R.hcPres[i]!=null?'Ppto. '+kg(R.hcPres[i]):'')+it('Personal programado',kg(M.personal),'Vigente')
       +(esRep?it('Días de ausentismo',M.ausentismoRep!=null?kg(M.ausentismoRep):'Sin registrar','','',M.ausentismoRep==null):''))
-   +col('C','Cost',it('OEE promedio',pct(g.oee))+it('Capacidad utilizada',pct(M.capInst?g.kgEnt/M.capInst:null),'Instalada '+kg(M.capInst)+' kg')+it('Kg/persona/día',d1(g.prod),'Bench '+d1(M.bench),'prod')+it('Días hábiles',kg(M.habiles[i])))
+   +col('C','Cost',it('Margen cotizado',pct(g.fin.margen),'Real: pendiente','margen')+it('OEE promedio',pct(g.oee))+it('Capacidad utilizada',pct(M.capInst?g.kgEnt/M.capInst:null),'Instalada '+kg(M.capInst)+' kg')+it('Kg/persona/día',d1(g.prod),'Bench '+d1(M.bench),'prod')+it('Días hábiles',kg(M.habiles[i])))
    +col('S','Safety',it('Accidentes en el mes',R.acc[i]!=null?kg(R.acc[i]):'—')+it('Días sin accidentes',kg(M.diasDesde),M.accidente?'Desde '+fd(M.accidente):'')+(M.obsAccidente?`<div class="it"><dt>${esc(M.obsAccidente)}</dt></div>`:''));
-  $('sop').querySelectorAll('[data-k]').forEach(el=>{ const go=()=>abrirKpi(el.dataset.k); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter') go(); }; });
+  $('sop').querySelectorAll('[data-k]').forEach(el=>{ const go=()=>el.dataset.k==='margen'?abrirFin('margen'):abrirKpi(el.dataset.k); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter') go(); }; });
 
   pintarLineas(L,g);
   pintarTendencia();
@@ -716,6 +759,12 @@ function pintarTendencia(){
     prod:{t:'Productividad',s:'Kilos programa por persona por día hábil, frente al bench 2025.',leg:[['Kg/persona/día',css('brand')],['Bench 2025',css('gold'),'dash']],
       cfg:{type:'bar',data:{labels:MES3,datasets:[{label:'Kg/persona/día',data:prod.map(v=>v==null?null:+v.toFixed(1)),backgroundColor:bars(css('brand'),.5),maxBarThickness:28}]},
         options:{...base,scales:{y:axisY({beginAtZero:true,ticks:{padding:8}}),x:axisX},plugins:{meta:{value:M.bench,label:'Bench '+d1(M.bench),color:css('gold')},tooltip:{callbacks:{label:c=>` ${d1(c.raw)} kg/persona/día${c.dataIndex+1!==M.mesRep?' (estimada)':''}`,...foot}}}}}},
+    din:{t:'Dinero',s:'Valor de los pedidos programados frente a entregados (columna VENTA), en millones de pesos.',leg:[['Programado',css('brand-2')],['Entregado',css('brand')]],
+      cfg:{type:'bar',data:{labels:MES3,datasets:[
+        {label:'Programado',data:MES3.map((_,i)=>S.has(i+1)&&M.hayFin?+(calcFin(i+1).vProg/1e6).toFixed(1):null),backgroundColor:bars(css('brand-2')),maxBarThickness:22},
+        {label:'Entregado',data:MES3.map((_,i)=>S.has(i+1)&&M.hayFin?+(calcFin(i+1).vEnt/1e6).toFixed(1):null),backgroundColor:bars(css('brand'),.5),maxBarThickness:22}]},
+        options:{...base,datasets:{bar:{categoryPercentage:.7,barPercentage:.92}},scales:{y:axisY({beginAtZero:true,ticks:{callback:v=>'$ '+fmt.format(v)+' M',padding:8}}),x:axisX},
+          plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: $ ${fmt1.format(c.raw)} M`,afterBody:it=>{ const f=calcFin(it[0].dataIndex+1); return f.vProg?`Entregado: ${pct(f.pDinero)} · Margen cotizado: ${pct(f.margen)}`:''; },...foot}}}}}},
     hc:{t:'Personal',s:'Personal presupuestado frente a real.',leg:[['Presupuestado',css('brand-pale')],['Real',css('brand')]],
       cfg:{type:'bar',data:{labels:MES3,datasets:[
         {label:'Presupuestado',data:R.hcPres,backgroundColor:css('brand-pale'),maxBarThickness:22},
@@ -751,7 +800,9 @@ function pintarTabla(){
     +grp('Kilos')+row('Presupuesto',R.kgPres,kg)+row('Programado',R.kgProg,kg)+row('Entregado',R.kgEnt,kg)
     +row('% entregado vs presupuesto',R.kgEnt.map((v,i)=>v!=null&&R.kgPres[i]?v/R.kgPres[i]:null),pct)
     +grp('Pedidos')+row('Programados',R.pedProg,kg)+row('Entregados',R.pedEnt,kg)+row('% cumplimiento',R.pCump,okc)+row('OTIF',R.otif,kg)+row('% OTIF',R.pOtif,okc)
-    +grp('Productividad')+row('Kg/persona/día',prod,d1)+row('Días hábiles',M.habiles,kg)
+    +(M.hayFin?grp('Financiero')+row('Dinero programado',MES3.map((_,i)=>S.has(i+1)?calcFin(i+1).vProg||null:null),mill)+row('Dinero entregado',MES3.map((_,i)=>S.has(i+1)?calcFin(i+1).vEnt||null:null),mill)
+      +row('% dinero entregado',MES3.map((_,i)=>S.has(i+1)?calcFin(i+1).pDinero:null),pct)+row('Margen cotizado',MES3.map((_,i)=>S.has(i+1)?calcFin(i+1).margen:null),pct)+row('Margen real',MES3.map(()=>null),v=>v):'')
+    +grp('Productividad')+row('% kilos entregados vs programados',MES3.map((_,i)=>S.has(i+1)?calcMes(i+1).g.pKg:null),pct)+row('Kg/persona/día',prod,d1)+row('Días hábiles',M.habiles,kg)
     +grp('Personal y seguridad')+row('Personal presupuestado',R.hcPres,kg)+row('Personal real',R.hcReal,v=>typeof v==='number'?kg(v):esc(v))+row('Accidentes',R.acc,kg)+row('Costos de no calidad',R.cnc,mill)
     +`</tbody>`;
   $('rTable').querySelectorAll('th.m').forEach(t=>t.onclick=()=>setMes(+t.dataset.m));
@@ -825,7 +876,7 @@ function abrirKpi(k){
   const conf={
     otif:{t:'OTIF · entregas a tiempo',s:'Pedidos OTIF ÷ pedidos entregados (fórmula de STATUS)',serie:m=>calc(m).pOtif,f:pct,meta:CONFIG.metaOTIF,tab:'nootif',pctAxis:true},
     cump:{t:'Cumplimiento global',s:'Pedidos entregados ÷ total de pedidos del mes',serie:m=>calc(m).pCump,f:pct,tab:'pend',pctAxis:true},
-    kilos:{t:'Kilos entregados',s:'Kilos del mes (columna MES) menos los pendientes',serie:m=>calc(m).kgEnt,f:kg,tab:'todos',pres:true},
+    kilos:{t:'Kilos entregados / programados',s:'Kilos entregados ÷ kilos programados del mes (columna MES)',serie:m=>calcMes(m).g.pKg,f:pct,meta:CONFIG.metaKilos,tab:'todos',pctAxis:true,prog:true},
     prod:{t:'Productividad',s:'Kilos programa ÷ personal ÷ días hábiles · referencia: bench 2025',serie:m=>calcMes(m).g.prod,f:d1,meta:M.bench,tab:null},
     todos:{alias:'cump',tab:'todos'}, ent:{alias:'cump',tab:'todos'}, pend:{alias:'cump',tab:'pend'}, otifp:{alias:'otif',tab:'otif'}, nootif:{alias:'otif',tab:'nootif'}
   };
@@ -836,19 +887,19 @@ function abrirKpi(k){
   `<div class="minis"><div class="mini"><b>${c.f(vals[i])}</b><span>${MESES[i]}</span></div>
    ${c.meta!=null?`<div class="mini"><b>${c.f(c.meta)}</b><span>${k==='prod'?'Bench 2025':'Meta'}</span></div>`:''}
    <div class="mini"><b>${c.f(avg(vals.filter(v=>v!=null)))}</b><span>Promedio del año</span></div>
-   ${c.pres?`<div class="mini"><b>${kg(R.kgPres[i])}</b><span>Presupuesto del mes</span></div>`:''}</div>
+   ${c.prog?`<div class="mini"><b>${kg(g.kgEnt)}</b><span>Kilos entregados</span></div><div class="mini"><b>${kg(g.kgProg)}</b><span>Kilos programados</span></div>`:''}</div>
    <h4>Tendencia del año</h4><div class="cbox" style="height:230px"><canvas id="dTrend"></canvas></div>
    ${k==='prod'?`<h4>Cómo se calcula · ${MESES[i]}</h4><ul class="kv"><li><span>Kilos programa</span><b>${kg(g.kgProg)}</b></li><li><span>Personal</span><b>${d1(personalMes(i))}</b></li><li><span>Días hábiles</span><b>${kg(M.habiles[i])}</b></li><li><span>Productividad</span><b>${d1(g.prod)} kg/persona/día</b></li></ul>
      <p class="small" style="margin-top:10px">${mesSel===M.mesRep?'Valor de la hoja STATUS.':'Estimada con el personal real de la hoja "resumen indicadores" (si es un rango, se usa el promedio).'}</p>`
    :`<h4>Por línea · ${MESES[i]}</h4><div class="cbox" style="height:${Math.max(170,byLine.length*32+50)}px"><canvas id="dLine"></canvas></div>${tablaPedidos(g.P,'tpKpi',{inicial:tab||'todos'})}`}`,
   ()=>{
-    mk('dTrend',{type:kil?'bar':'line',data:{labels:MES3,datasets:[
+    mk('dTrend',{type:'line',data:{labels:MES3,datasets:[
       {label:c.t,data:vals.map(v=>v==null?null:(c.pctAxis?+(v*100).toFixed(1):+v.toFixed(1))),borderColor:css('brand'),pointBorderColor:css('brand'),
-       backgroundColor:kil?MES3.map((_,j)=>j===i?css('brand'):tint(css('brand'),.45)):'#fff',maxBarThickness:22,spanGaps:true,cubicInterpolationMode:'monotone'},
-      ...(c.pres?[{type:'line',label:'Presupuesto',data:R.kgPres.map(v=>v==null?null:Math.round(v)),borderColor:css('gold'),pointBorderColor:css('gold')}]:[])]},
+       backgroundColor:'#fff',maxBarThickness:22,spanGaps:true,cubicInterpolationMode:'monotone'},
+      ]},
       options:{maintainAspectRatio:false,clip:false,interaction:{mode:'index',intersect:false},
-        plugins:{legend:{...legOpts,display:!!c.pres},meta:c.meta!=null?{value:c.pctAxis?c.meta*100:c.meta,label:k==='prod'?'Bench':'Meta',color:k==='prod'?css('gold'):'#64748B'}:{},
-          tooltip:{callbacks:{label:t=>` ${t.dataset.label}: ${c.pctAxis?t.raw+'%':(kil?kg(t.raw)+' kg':d1(t.raw))}`}}},
+        plugins:{legend:{...legOpts,display:false},meta:c.meta!=null?{value:c.pctAxis?c.meta*100:c.meta,label:k==='prod'?'Bench':'Meta',color:k==='prod'?css('gold'):'#64748B'}:{},
+          tooltip:{callbacks:{label:t=>` ${t.dataset.label}: ${c.pctAxis?t.raw+'%':d1(t.raw)}`,afterLabel:t=>{ if(!kil) return ''; const q=calcMes(t.dataIndex+1).g; return `${kg(q.kgEnt)} de ${kg(q.kgProg)} kg`; }}}},
         scales:{y:axisY(c.pctAxis?{suggestedMin:50,max:100,ticks:{callback:v=>v+'%'}}:{beginAtZero:true,ticks:{callback:v=>fmt.format(v)}}),x:axisX}}});
     if(k!=='prod'){
       mk('dLine',{type:'bar',data:{labels:byLine.map(x=>nice(x.linea)),datasets:kil?[
@@ -862,6 +913,32 @@ function abrirKpi(k){
           scales:{x:axisY({ticks:{precision:0,callback:v=>fmt.format(v)}}),y:axisX}}});
     }
   });
+}
+
+function abrirFin(k){
+  const i=mesSel-1, S=mesesConDatos(), F=calcFin(mesSel);
+  if(!M.hayFin){ abrir('Indicador financiero',k==='margen'?'Margen cotizado / margen real':'Dinero entregado / programado','Sin datos',
+    '<div class="empty">Los datos de dinero llegan con el script de publicación nuevo. Pide al ingeniero que pulse <b>Publicar informe</b> después de actualizar el script.</div>'); return; }
+  const L=M.lineas.map(l=>({l,f:calcFin(mesSel,l.linea)})).filter(x=>x.f.n);
+  const ser=MES3.map((_,j)=>S.has(j+1)?calcFin(j+1):null);
+  const esM=k==='margen';
+  abrir('Indicador financiero · '+MESES[i]+' '+M.year, esM?'Margen cotizado / margen real':'Dinero entregado / dinero programado',
+    esM?'Margen cotizado = 1 − costo estándar ÷ venta, ponderado por la venta':'Valor (columna VENTA) de los pedidos entregados ÷ valor de los pedidos programados del mes',
+  `<div class="minis">${esM?`<div class="mini"><b>${pct(F.margen)}</b><span>Margen cotizado</span></div><div class="mini"><b style="color:var(--warn)">Pendiente</b><span>Margen real</span></div>
+     <div class="mini"><b>${mill(F.vM)}</b><span>Venta con costo</span></div><div class="mini"><b>${mill(F.cM)}</b><span>Costo estándar</span></div>`
+   :`<div class="mini"><b>${pct(F.pDinero)}</b><span>Entregado / programado</span></div><div class="mini"><b>${mill(F.vEnt)}</b><span>Dinero entregado</span></div>
+     <div class="mini"><b>${mill(F.vProg)}</b><span>Dinero programado</span></div><div class="mini"><b>${mill(F.vProg-F.vEnt)}</b><span>Pendiente por entregar</span></div>`}</div>
+   <h4>Tendencia del año</h4><div class="cbox" style="height:230px"><canvas id="dFin"></canvas></div>
+   <h4>Por línea · ${MESES[i]}</h4>
+   <div class="tw"><table class="otbl"><thead><tr><th>Línea</th><th>Pedidos</th><th>Con valor</th>${esM?'<th>Con costo</th><th>Venta</th><th>Costo estándar</th><th>Margen cotizado</th>':'<th>Programado</th><th>Entregado</th><th>% entregado</th>'}</tr></thead><tbody>
+   ${L.map(x=>`<tr><td>${esc(nice(x.l.linea))}</td><td>${kg(x.f.n)}</td><td>${kg(x.f.nV)}</td>${esM?`<td>${kg(x.f.nM)}</td><td>${mill(x.f.vM)}</td><td>${mill(x.f.cM)}</td><td>${pct(x.f.margen)}</td>`:`<td>${mill(x.f.vProg)}</td><td>${mill(x.f.vEnt)}</td><td>${pct(x.f.pDinero)}</td>`}</tr>`).join('')||'<tr><td colspan="7">Sin datos</td></tr>'}</tbody></table></div>
+   <h4>Cobertura de los datos</h4>
+   <ul class="kv"><li><span>Pedidos del mes</span><b>${kg(F.n)}</b></li><li><span>Con valor de venta</span><b>${kg(F.nV)}</b></li><li><span>Con venta y costo estándar</span><b>${kg(F.nM)}</b></li></ul>
+   <p class="small" style="margin-top:10px">${esM?'El margen real queda pendiente: el Excel no tiene una columna de costo real. Las filas sin costo estándar no se incluyen en el margen.':'Los pedidos sin valor en la columna VENTA no suman al dinero programado ni al entregado.'} Por privacidad, la página solo recibe estos valores totalizados por mes y línea.</p>`,
+  ()=>mk('dFin',esM?{type:'line',data:{labels:MES3,datasets:[{label:'Margen cotizado',data:ser.map(f=>f&&f.margen!=null?+(f.margen*100).toFixed(1):null),borderColor:css('gold'),pointBorderColor:css('gold'),spanGaps:true}]},
+      options:{maintainAspectRatio:false,clip:false,interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:t=>` Margen cotizado: ${t.raw}%`,afterLabel:t=>{ const f=ser[t.dataIndex]; return f?`${kg(f.nM)} pedidos con venta y costo`:''; }}}},scales:{y:axisY({beginAtZero:true,suggestedMax:60,ticks:{callback:v=>v+'%'}}),x:axisX}}}
+    :{type:'line',data:{labels:MES3,datasets:[{label:'% dinero entregado',data:ser.map(f=>f&&f.pDinero!=null?+(f.pDinero*100).toFixed(1):null),borderColor:css('brand'),pointBorderColor:css('brand'),spanGaps:true}]},
+      options:{maintainAspectRatio:false,clip:false,interaction:{mode:'index',intersect:false},plugins:{meta:{value:CONFIG.metaDinero*100,label:'Meta '+pct(CONFIG.metaDinero)},tooltip:{callbacks:{label:t=>` Entregado: ${t.raw}%`,afterLabel:t=>{ const f=ser[t.dataIndex]; return f?`${mill(f.vEnt)} de ${mill(f.vProg)}`:''; }}}},scales:{y:axisY({min:0,max:100,ticks:{callback:v=>v+'%'}}),x:axisX}}}));
 }
 
 /* ===================== controles ===================== */
