@@ -504,6 +504,7 @@ function modelo(D){
   m.fin=(D.finanzas||[]).map(r=>({mes:num(r[0]), linea:norm(r[1]), lineaTxt:txt(r[1]), n:num(r[2])||0, nV:num(r[3])||0, vProg:num(r[4])||0, vEnt:num(r[5])||0, nM:num(r[6])||0, vM:num(r[7])||0, cM:num(r[8])||0}));
   m.hayFin=m.fin.length>0;
   m.res=resumen(D.resumen||[]);
+  /* Costos de no calidad: siempre de la hoja "resumen indicadores" (fila Costos de no calidad), en todos los meses */
   m.year=m.res.year||new Date().getFullYear();
   return m;
 }
@@ -677,7 +678,7 @@ function pintar(){
   $('score').querySelectorAll('[data-k]').forEach(el=>{ const go=()=>(el.dataset.k==='margen'||el.dataset.k==='dinero')?abrirFin(el.dataset.k):abrirKpi(el.dataset.k); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
 
   /* S&OP */
-  const cnc=esRep&&M.cncRep!=null?M.cncRep:R.cnc[i];
+  const cnc=R.cnc[i];
   const it=(dt,dd,sub='',key='',nil=false)=>`<div class="it ${key?'act':''}" ${key?`data-k="${key}" tabindex="0" role="button"`:''}><dt>${dt}</dt><dd class="${nil?'nil':''}">${dd}${sub?`<small>${sub}</small>`:''}</dd></div>`;
   const col=(L,t,body,w='')=>`<div class="col ${w}"><div class="ch"><b>${L}</b><span>${t}</span></div><dl>${body}</dl></div>`;
   $('sop').innerHTML=
