@@ -503,6 +503,7 @@ function modelo(D){
   /* finanzas: [mes, línea, pedidos, con venta, venta programada, venta entregada, con venta y costo, venta con costo, costo estándar] */
   m.fin=(D.finanzas||[]).map(r=>({mes:num(r[0]), linea:norm(r[1]), lineaTxt:txt(r[1]), n:num(r[2])||0, nV:num(r[3])||0, vProg:num(r[4])||0, vEnt:num(r[5])||0, nM:num(r[6])||0, vM:num(r[7])||0, cM:num(r[8])||0}));
   m.hayFin=m.fin.length>0;
+  m.finRegla=D.reglaEntregado==='si-no';   // false = publicado con el script anterior (ventas entregadas sin descontar pedidos no entregados)
   m.res=resumen(D.resumen||[]);
   /* Costos de no calidad: siempre de la hoja "resumen indicadores" (fila Costos de no calidad), en todos los meses */
   m.year=m.res.year||new Date().getFullYear();
@@ -518,13 +519,15 @@ function calcFin(mes,linea){
   t.margenReal=null;                   // pendiente: el Excel no tiene costo real
   return t;
 }
+/* Entregado = estado "Si" o "No" en Cumplido ? OTIF (igual que STATUS). Cualquier otro estado cuenta como no entregado. */
+const entregado=p=>p.cum==='si'||p.cum==='no';
 function calc(mes,linea){
   const P=M.pedidos.filter(p=>p.mes===mes&&(!linea||p.linea===norm(linea)));
-  const total=P.length, pend=P.filter(p=>p.cum==='pendiente').length, entregados=total-pend, otif=P.filter(p=>p.cum==='si').length;
+  const total=P.length, entregados=P.filter(entregado).length, pend=total-entregados, otif=P.filter(p=>p.cum==='si').length;
   const K=M.pedidos.filter(p=>p.mesKg===mes&&(!linea||p.linea===norm(linea)));
-  const kgProg=K.reduce((s,p)=>s+(p.kg||0),0), kgEnt=kgProg-K.filter(p=>p.cum==='pendiente').reduce((s,p)=>s+(p.kg||0),0);
+  const kgProg=K.reduce((s,p)=>s+(p.kg||0),0), kgEnt=kgProg-K.filter(p=>!entregado(p)).reduce((s,p)=>s+(p.kg||0),0);
   const Q=linea?M.todos.filter(p=>p.mes===mes&&p.linea===norm(linea)):P;   // STATUS: desfase y OEE por máquina, todas las unidades
-  const desfs=Q.filter(p=>p.cum==='pendiente'&&p.desf!=null).map(p=>p.desf);
+  const desfs=Q.filter(p=>!entregado(p)&&p.desf!=null).map(p=>p.desf);
   const oees=Q.filter(p=>p.oee!=null).map(p=>p.oee);
   const desv=desfs.length?avg(desfs):0;
   return { P, total, entregados, pend, otif, noOtif:entregados-otif,
@@ -618,7 +621,7 @@ const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
 function estPill(x){ if(!x.total) return pill('off','Sin pedidos'); const n=norm(x.estado); return pill(n.startsWith('retraso')?'bad':n.startsWith('adelant')?'info':'ok',esc(x.estado)+(x.desv?` ${x.desv>0?'+':''}${fmt1.format(x.desv)} d`:'')); }
 function capTxt(e,v){ const n=norm(e); return n.startsWith('ocupado')?'Ocupado':n.startsWith('totalmente')?'Libre':v==null?'—':pct(v)+' libre'; }
 function capCol(e){ const n=norm(e); return n.startsWith('ocupado')?css('bad'):n.startsWith('totalmente')?css('brand-2'):css('ok'); }
-function cumPill(p){ const c=p.cum; if(c==='si') return pill('ok','A tiempo'); if(c==='no') return pill('bad','Fuera de tiempo'); if(c==='pendiente') return pill('warn','Pendiente'); return pill('off',esc(p.cumTxt||'—')); }
+function cumPill(p){ const c=p.cum; if(c==='si') return pill('ok','A tiempo'); if(c==='no') return pill('bad','Fuera de tiempo'); if(c==='pendiente') return pill('warn','Pendiente'); return pill('warn',esc(p.cumTxt?cap(p.cumTxt):'Sin estado')); }
 
 /* ===================== pintado ===================== */
 function pintar(){
@@ -638,7 +641,7 @@ function pintar(){
   frases.push(`En ${MESES[i].toLowerCase()} se programaron <b>${kg(g.total)} pedidos</b> y se entregaron <b>${kg(g.entregados)}</b>${g.pend?`; <b>${kg(g.pend)}</b> sigue${g.pend>1?'n':''} pendiente${g.pend>1?'s':''}`:''}.`);
   if(g.total) frases.push(`El OTIF fue de <span class="${g.pOtif>=CONFIG.metaOTIF?'ok':'bad'}">${pct(g.pOtif)}</span> (${kg(g.otif)} de ${kg(g.total)} pedidos entregados a tiempo) frente a una meta de ${pct(CONFIG.metaOTIF)}`
     +(g.entregados?(g.noOtif===0?`, y <span class="ok">todos los pedidos entregados llegaron en fecha</span> (cumplimiento ${pct(g.pCump)}).`:`; el cumplimiento de los entregados fue de <b>${pct(g.pCump)}</b>, con <b>${kg(g.noOtif)}</b> pedido${g.noOtif>1?'s':''} fuera de tiempo.`):'.'));
-  if(g.fin.vProg) frases.push(`Las ventas entregadas sumaron <b>${mill(g.fin.vEnt)}</b> de ${mill(g.fin.vProg)} en ventas programadas (<span class="${g.fin.pDinero>=CONFIG.metaDinero?'ok':'bad'}">${pct(g.fin.pDinero)}</span>)${g.fin.margen!=null?`, con un margen cotizado de <b>${pct(g.fin.margen)}</b>`:''}.`);
+  if(g.fin.vProg&&M.finRegla) frases.push(`Las ventas entregadas sumaron <b>${mill(g.fin.vEnt)}</b> de ${mill(g.fin.vProg)} en ventas programadas (<span class="${g.fin.pDinero>=CONFIG.metaDinero?'ok':'bad'}">${pct(g.fin.pDinero)}</span>)${g.fin.margen!=null?`, con un margen cotizado de <b>${pct(g.fin.margen)}</b>`:''}.`);
   frases.push(`Se entregaron <b>${kg(g.kgEnt)} kg</b> de ${kg(g.kgProg)} programados (<span class="${g.pKg>=CONFIG.metaKilos?'ok':'bad'}">${pct(g.pKg)}</span>).`);
   if(g.prod!=null&&M.bench!=null) frases.push(`La productividad ${esRep?'es':'estimada fue'} de <b>${d1(g.prod)} kg/persona/día</b>, <span class="${g.prod>=M.bench?'ok':'bad'}">${g.prod>=M.bench?'por encima':'por debajo'}</span> del bench 2025 (${d1(M.bench)}).`);
   $('lead').innerHTML=frases.join(' ');
@@ -662,13 +665,13 @@ function pintar(){
     pro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>'};
   const grp=(cls,ic,t,sub,body)=>`<div class="grp ${cls}"><div class="grp-h"><i>${ico[ic]}</i><b>${t}</b><span>${sub}</span></div><div class="items">${body}</div></div>`;
   const F=g.fin, Fp=prev&&prev.fin;
-  const finSub=M.hayFin?'':'Publica con el script nuevo';
+  const finSub=!M.hayFin?'Publica con el script nuevo':(!M.finRegla?'Actualiza el script del Excel':'');
   $('score').innerHTML=
     grp('g-fin','fin','Financieros',finSub,
       sc('margen','Margen cotizado / margen real',`${pct(F.margen)} <span style="color:var(--faint);font-weight:300">/</span> <span class="pendv">Pendiente</span><small>Margen cotizado sobre costo estándar · <span class="cov">${kg(F.nM)} de ${kg(F.n)} pedidos con venta y costo</span></small>`,
         null,null,'pend','real','<span class="dl">Sin costo real en el Excel</span>','—')
-     +sc('dinero','Ventas entregadas / ventas programadas',`${pct(F.pDinero)}<small>${mill(F.vEnt)} de ${mill(F.vProg)} · <span class="cov">${kg(F.nV)} de ${kg(F.n)} pedidos con venta</span></small>`,
-        F.pDinero,CONFIG.metaDinero,F.pDinero==null?'neu':stMeta(F.pDinero,CONFIG.metaDinero),'',dlt(F.pDinero,Fp&&Fp.pDinero,true)))
+     +sc('dinero','Ventas entregadas / ventas programadas',`${M.hayFin&&!M.finRegla?'<span class="pendv">Por actualizar</span>':pct(F.pDinero)}<small>${M.hayFin&&!M.finRegla?'Publica con el script actualizado para descontar los pedidos no entregados · ':''}${mill(F.vEnt)} de ${mill(F.vProg)} · <span class="cov">${kg(F.nV)} de ${kg(F.n)} pedidos con venta</span></small>`,
+        M.finRegla?F.pDinero:null,CONFIG.metaDinero,!M.finRegla||F.pDinero==null?'neu':stMeta(F.pDinero,CONFIG.metaDinero),'',M.finRegla?dlt(F.pDinero,Fp&&Fp.pDinero,true):'<span class="dl">Datos del script anterior</span>'))
    +grp('g-cum','cum','Cumplimiento','Meta '+pct(CONFIG.metaOTIF),
       sc('otif','OTIF · a tiempo y completos',`${pct(g.pOtif)}<small>${kg(g.otif)} de ${kg(g.total)} pedidos programados a tiempo</small>`,g.pOtif,CONFIG.metaOTIF,stMeta(g.pOtif,CONFIG.metaOTIF),'',dlt(g.pOtif,prev&&prev.pOtif,true))
      +sc('cump','Cumplimiento de entregas',`${pct(g.pCump)}<small>${kg(g.otif)} de ${kg(g.entregados)} entregados en fecha</small>`,g.pCump,CONFIG.metaOTIF,stMeta(g.pCump,CONFIG.metaOTIF),'',dlt(g.pCump,prev&&prev.pCump,true)))
@@ -825,11 +828,11 @@ $('drClose').onclick=cerrar; $('scrim').onclick=cerrar; document.addEventListene
 const legOpts={display:true,position:'bottom',labels:{boxWidth:10,boxHeight:10,usePointStyle:false,padding:14}};
 
 function tablaPedidos(P,id,{linea=true,inicial='todos'}={}){
-  const grupos={todos:P, pend:P.filter(p=>p.cum==='pendiente'), nootif:P.filter(p=>p.cum==='no'), otif:P.filter(p=>p.cum==='si')};
+  const grupos={todos:P, pend:P.filter(p=>!entregado(p)), nootif:P.filter(p=>p.cum==='no'), otif:P.filter(p=>p.cum==='si')};
   const nombres={todos:'Todos',pend:'Pendientes',nootif:'No OTIF',otif:'OTIF'};
   const body=k=>{ const A=[...grupos[k]].sort((a,b)=>(a.comp||0)-(b.comp||0)); if(!A.length) return `<div class="empty">No hay pedidos en esta categoría.</div>`;
     return `<div class="tw"><table class="otbl ped"><thead><tr><th>N° pedido</th><th>Cliente</th><th>Referencia</th><th>Unds</th>${linea?'<th>Línea</th>':''}<th>1er compromiso</th><th>Entrega real</th><th>Estado</th><th>Desfase</th><th>Kilos</th></tr></thead><tbody>`
-    +A.map(p=>`<tr><td>${esc(p.ped||'—')}<small>${esc(cap(p.tipo)||'')}</small></td><td class="tx">${esc(p.cli||'—')}</td><td class="tx">${esc((p.ref||'—').replace(/\s+/g,' '))}</td><td>${p.und==null?'—':fmt1.format(p.und)}</td>${linea?`<td>${esc(nice(p.lineaTxt||''))}</td>`:''}<td>${fds(p.comp)}</td><td>${p.cum==='pendiente'?'—':fds(p.real)}</td><td>${cumPill(p)}</td><td>${p.desf==null?'—':(p.desf>0?'+':'')+fmt1.format(p.desf)+' d'}</td><td>${kg(p.kg)}</td></tr>`).join('')
+    +A.map(p=>`<tr><td>${esc(p.ped||'—')}<small>${esc(cap(p.tipo)||'')}</small></td><td class="tx">${esc(p.cli||'—')}</td><td class="tx">${esc((p.ref||'—').replace(/\s+/g,' '))}</td><td>${p.und==null?'—':fmt1.format(p.und)}</td>${linea?`<td>${esc(nice(p.lineaTxt||''))}</td>`:''}<td>${fds(p.comp)}</td><td>${entregado(p)?fds(p.real):'—'}</td><td>${cumPill(p)}</td><td>${p.desf==null?'—':(p.desf>0?'+':'')+fmt1.format(p.desf)+' d'}</td><td>${kg(p.kg)}</td></tr>`).join('')
     +`</tbody></table></div>`; };
   setTimeout(()=>{ const box=$(id); if(!box) return; const tabs=box.querySelector('.seg'), cont=box.querySelector('.cont');
     tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{ tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); cont.innerHTML=body(b.dataset.g); }); });
