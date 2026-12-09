@@ -270,7 +270,7 @@ tr.tot td{font-weight:600;border-top:1px solid var(--line);border-bottom:0}
 
 /* panel de detalle */
 .scrim{position:fixed;inset:0;background:rgba(15,23,42,.32);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(1040px,100vw);background:#fff;z-index:41;transform:translateX(100%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s;display:flex;flex-direction:column;box-shadow:-24px 0 60px rgba(15,23,42,.18)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(1180px,100vw);background:#fff;z-index:41;transform:translateX(100%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s;display:flex;flex-direction:column;box-shadow:-24px 0 60px rgba(15,23,42,.18)}
 body.open{overflow:hidden}
 body.open .scrim{opacity:1;pointer-events:auto}
 body.open .drawer{transform:none;visibility:visible}
@@ -291,7 +291,8 @@ body.open .drawer{transform:none;visibility:visible}
 .otbl td:first-child{font-weight:600}
 .otbl.ped td{vertical-align:top}
 .otbl.ped td:first-child small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
-.otbl.ped td.tx{white-space:normal;text-align:left;min-width:130px;max-width:190px;line-height:1.35;font-size:12px}
+.otbl.ped td.tx{white-space:normal;text-align:left;min-width:120px;max-width:170px;line-height:1.35;font-size:12px}
+.otbl.ped th{white-space:normal;line-height:1.25;vertical-align:bottom}
 .otbl.ped th,.otbl.ped td{padding-left:6px;padding-right:6px}
 .otbl.ped th:nth-child(2),.otbl.ped th:nth-child(3){text-align:left}
 .empty{padding:22px;text-align:center;color:var(--muted);font-size:13px;background:var(--bg);border-radius:12px}
@@ -520,7 +521,7 @@ function toast(m,ms=4500){ const t=$('toast'); t.textContent=m; t.style.display=
 const ARR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 
 /* ===================== modelo ===================== */
-/* pedidos: [Urby 1/0, máquina, mes 1er compromiso, Cumplido ?, desfase, OEE, kilos, mes kilos, N° pedido, tipo, 1er compromiso, entrega final real, cliente, referencia, cantidad, año (col. BX)] */
+/* pedidos: [Urby 1/0, máquina, mes 1er compromiso, Cumplido ?, desfase, OEE, kilos, mes kilos, N° pedido, tipo, 1er compromiso, entrega final real, cliente, referencia, cantidad, año (col. BX), entrega a calidad (col. BS)] */
 function modelo(D){
   const st=D.status||{}, k=(st.kpis||[[]])[0]||[], a=st.aux||[[],[],[]];
   const m={
@@ -542,7 +543,7 @@ function modelo(D){
   m.habiles=Array(12).fill(null); (D.habiles||[]).forEach(r=>{ const i=num(r[0]); if(i>=1&&i<=12) m.habiles[i-1]=num(r[2]); });
   if(m.mesRep&&m.habRep) m.habiles[m.mesRep-1]=m.habRep;
   m.todos=(D.pedidos||[]).map(r=>({urby:r[0]===1||r[0]==='1', linea:norm(r[1]), lineaTxt:txt(r[1]), mes:num(r[2]), cumTxt:txt(r[3]), cum:norm(r[3]), desf:num(r[4]), oee:num(r[5]), kg:num(r[6]), mesKg:num(r[7]),
-    ped:txt(r[8]), tipo:txt(r[9]), comp:fechaX(r[10]), real:fechaX(r[11]), cli:txt(r[12]), ref:txt(r[13]), und:num(r[14]), anio:num(r[15])}));
+    ped:txt(r[8]), tipo:txt(r[9]), comp:fechaX(r[10]), real:fechaX(r[11]), cli:txt(r[12]), ref:txt(r[13]), und:num(r[14]), anio:num(r[15]), cal:fechaX(r[16])}));
   m.pedidos=m.todos.filter(p=>p.urby);
   /* finanzas: [mes, línea, pedidos, con venta, venta programada, venta entregada, con venta y costo, venta con costo, costo estándar] */
   m.fin=(D.finanzas||[]).map(r=>({anio:num(r[9]), mes:num(r[0]), linea:norm(r[1]), lineaTxt:txt(r[1]), n:num(r[2])||0, nV:num(r[3])||0, vProg:num(r[4])||0, vEnt:num(r[5])||0, nM:num(r[6])||0, vM:num(r[7])||0, cM:num(r[8])||0}));
@@ -898,8 +899,8 @@ function tablaPedidos(P,id,{linea=true,inicial='todos'}={}){
   const grupos={todos:P, pend:P.filter(p=>!entregado(p)), nootif:P.filter(p=>p.cum==='no'), otif:P.filter(p=>p.cum==='si')};
   const nombres={todos:'Todos',pend:'No entregados en el mes',nootif:'Fuera de tiempo',otif:'A tiempo'};
   const body=k=>{ const A=[...grupos[k]].sort((a,b)=>(a.comp||0)-(b.comp||0)); if(!A.length) return `<div class="empty">No hay pedidos en esta categoría.</div>`;
-    return `<div class="tw"><table class="otbl ped"><thead><tr><th>N° pedido</th><th>Cliente</th><th>Referencia</th><th>Unds</th>${linea?'<th>Línea</th>':''}<th>1er compromiso</th><th>Entrega real</th><th>Estado</th><th>Desfase</th><th>Kilos</th></tr></thead><tbody>`
-    +A.map(p=>`<tr><td>${esc(p.ped||'—')}<small>${esc(cap(p.tipo)||'')}</small></td><td class="tx">${esc(p.cli||'—')}</td><td class="tx">${esc((p.ref||'—').replace(/\s+/g,' '))}</td><td>${p.und==null?'—':fmt1.format(p.und)}</td>${linea?`<td>${esc(nice(p.lineaTxt||''))}</td>`:''}<td>${fds(p.comp)}</td><td>${p.real?fds(p.real):'—'}</td><td>${cumPill(p)}</td><td>${p.desf==null?'—':(p.desf>0?'+':'')+fmt1.format(p.desf)+' d'}</td><td>${kg(p.kg)}</td></tr>`).join('')
+    return `<div class="tw"><table class="otbl ped"><thead><tr><th>N° pedido</th><th>Cliente</th><th>Referencia</th><th>Unds</th>${linea?'<th>Línea</th>':''}<th>1er compromiso</th><th>Entrega a calidad</th><th>Entrega real</th><th>Estado</th><th>Desfase</th><th>Kilos</th></tr></thead><tbody>`
+    +A.map(p=>`<tr><td>${esc(p.ped||'—')}<small>${esc(cap(p.tipo)||'')}</small></td><td class="tx">${esc(p.cli||'—')}</td><td class="tx">${esc((p.ref||'—').replace(/\s+/g,' '))}</td><td>${p.und==null?'—':fmt1.format(p.und)}</td>${linea?`<td>${esc(nice(p.lineaTxt||''))}</td>`:''}<td>${fds(p.comp)}</td><td><b>${fds(p.cal)}</b></td><td>${p.real?fds(p.real):'—'}</td><td>${cumPill(p)}</td><td>${p.desf==null?'—':(p.desf>0?'+':'')+fmt1.format(p.desf)+' d'}</td><td>${kg(p.kg)}</td></tr>`).join('')
     +`</tbody></table></div>`; };
   setTimeout(()=>{ const box=$(id); if(!box) return; const tabs=box.querySelector('.seg'), cont=box.querySelector('.cont');
     tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{ tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); cont.innerHTML=body(b.dataset.g); }); });
